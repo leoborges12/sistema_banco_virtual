@@ -95,6 +95,27 @@ O endereço local padrão é:
 http://localhost:3000
 ```
 
+## Testes
+
+A suíte tem duas camadas, no mesmo formato do sistema do painel de chamados:
+
+| Camada | Ferramenta | Onde fica | O que cobre |
+|---|---|---|---|
+| Unitários e componentes | Vitest + Testing Library | `frontend/tests/unit/` | dados das áreas (`data/`), `cn`, carrossel de notícias, cabeçalho, rodapé, página de serviço de mapa, todas as páginas do `app/` e os redirecionamentos de rotas antigas |
+| End-to-end | Cypress | `frontend/tests/e2e/` | página inicial, menu (computador e celular), áreas, links externos, 404, rotas antigas, notícias e carrossel, rolagem horizontal no celular e o fluxo principal (localizar a ESF) |
+
+```bash
+cd frontend
+npm test                  # unitários (Vitest)
+npm run test:watch        # unitários em modo observação
+npm run test:e2e          # E2E (precisa do npm run dev rodando)
+npm run test:e2e:open     # abre a interface do Cypress
+npm run test:regression   # tudo; sobe o next dev sozinho se precisar
+npm run test:regression -- --rapido   # unitários + só o fluxo principal
+```
+
+Configurações e scripts dos testes também ficam em `frontend/tests/`. Os comandos passam por `tests/scripts/run-node-bin.mjs`, que corrige a letra do drive no Windows. Se o terminal estiver em `c:\...` (minúsculo), rodar `npx vitest` direto falha com "failed to find the current suite".
+
 ## Gerar a versão de produção
 
 ```bash
