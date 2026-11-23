@@ -173,6 +173,24 @@ Os dados das áreas não ficam duplicados dentro das páginas. A configuração 
 
 As regras arquiteturais consolidadas estão em [docs/analise-prompt-mestre.md](docs/analise-prompt-mestre.md).
 
+## Desenvolver com IA
+
+O [AGENTS.md](AGENTS.md) reúne as convenções do projeto. A [skill desenvolver-biblioteca](.agents/skills/desenvolver-biblioteca/SKILL.md) orienta o trabalho a partir das issues, da triagem até a verificação.
+
+| Ferramenta | Como usar |
+| --- | --- |
+| Codex | Abra o repositório, invoque `$desenvolver-biblioteca` e informe a issue. |
+| Claude Code | Abra o repositório e use `/desenvolver-biblioteca` com o número ou link da issue. |
+| ChatGPT ou Claude no chat | Forneça `AGENTS.md`, o `SKILL.md` compartilhado, o texto da issue e os trechos de código relevantes. Use o exemplo abaixo. |
+
+```text
+Use AGENTS.md e a skill desenvolver-biblioteca como orientação.
+Trabalhe na issue #3 (RF03), cujo texto segue abaixo.
+Confira o escopo, as dependências e os critérios de aceite. Proponha a menor
+mudança no código fornecido e explique como verificar o fluxo. Indique o que
+depende da Secretaria e quais verificações exigem acesso ao repositório.
+```
+
 ## Aviso
 
 O projeto está em desenvolvimento. Endereços, contatos, unidades, medicamentos, documentos e demais informações oficiais somente serão publicados após validação da instituição responsável.
