@@ -2,45 +2,56 @@
 
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   CheckCircle2,
-  Clock3,
   FilePenLine,
   LayoutDashboard,
-  Link2,
   LogOut,
-  Megaphone,
   Newspaper,
   Plus,
   Save,
   ShieldCheck,
+  Star,
   Trash2,
   UserRound,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import {
+  adaptLegacyAdminNews,
+  createNewsSlug,
+  type LegacyAdminNews,
+} from '@/features/news/adapters';
+import {
+  ADMIN_NEWS_STORAGE_KEY,
+  deserializeAdminNews,
+  serializeAdminNews,
+} from '@/features/news/admin-storage';
+import { NEWS_STATUS_LABELS, validateNews } from '@/features/news/schema';
+import {
+  countNewsByStatus,
+  setNewsFeatured,
+  transitionNewsStatus,
+} from '@/features/news/service';
+import type { News, NewsStatus } from '@/features/news/types';
 
-type PublicationStatus = 'Rascunho' | 'Em revisão' | 'Publicado';
-
-type NewsItem = {
-  id: string;
+type AdminNewsForm = {
   title: string;
   summary: string;
   content: string;
   category: string;
-  status: PublicationStatus;
+  status: NewsStatus;
+  featured: boolean;
   responsible: string;
   publishDate: string;
-  updatedAt: string;
 };
 
 type FormErrors = Partial<Record<'title' | 'summary' | 'content' | 'category' | 'responsible' | 'publishDate', string>>;
 type FormSubmitEvent = Parameters<NonNullable<React.ComponentProps<'form'>['onSubmit']>>[0];
 
-const STORAGE_KEY = 'portal-saude-admin-news-v1';
-
-const initialNews: NewsItem[] = [
+const initialLegacyNews: LegacyAdminNews[] = [
   {
     id: 'noticia-001',
     title: 'Campanha municipal de vacinação contra a gripe',
@@ -76,34 +87,55 @@ const initialNews: NewsItem[] = [
   },
 ];
 
-const emptyForm: Omit<NewsItem, 'id' | 'updatedAt'> = {
+const initialNews: News[] = initialLegacyNews.map(adaptLegacyAdminNews);
+
+const emptyForm: AdminNewsForm = {
   title: '',
   summary: '',
   content: '',
   category: '',
-  status: 'Rascunho',
+  status: 'draft',
+  featured: false,
   responsible: '',
   publishDate: '',
 };
 
 function nowLabel() {
+  return new Date().toISOString();
+}
+
+function formatDateTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
   return new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
     timeStyle: 'short',
-  }).format(new Date()).replace(',', ' às');
+  }).format(date).replace(',', ' às');
 }
 
-function statusClasses(status: PublicationStatus) {
-  if (status === 'Publicado') return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
-  if (status === 'Em revisão') return 'bg-amber-50 text-amber-800 ring-amber-200';
+function toDateInput(value: string | null) {
+  if (!value) return '';
+  return value.slice(0, 10);
+}
+
+function toPublishedAt(value: string) {
+  if (!value) return null;
+  return new Date(`${value}T12:00:00-03:00`).toISOString();
+}
+
+function statusClasses(status: NewsStatus) {
+  if (status === 'published') return 'bg-emerald-50 text-emerald-700 ring-emerald-200';
+  if (status === 'archived') return 'bg-amber-50 text-amber-800 ring-amber-200';
   return 'bg-slate-100 text-slate-700 ring-slate-200';
 }
 
 export default function AdministrationPage() {
   const [authenticated, setAuthenticated] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [news, setNews] = useState<NewsItem[]>(initialNews);
+  const [news, setNews] = useState<News[]>(initialNews);
   const [hydrated, setHydrated] = useState(false);
+  const [storageWritable, setStorageWritable] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -112,12 +144,13 @@ export default function AdministrationPage() {
 
   useEffect(() => {
     const loadSavedData = window.setTimeout(() => {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const saved = window.localStorage.getItem(ADMIN_NEWS_STORAGE_KEY);
       if (saved) {
-        try {
-          setNews(JSON.parse(saved) as NewsItem[]);
-        } catch {
-          window.localStorage.removeItem(STORAGE_KEY);
+        const snapshot = deserializeAdminNews(saved);
+        if (snapshot) {
+          setNews(snapshot.news);
+        } else {
+          setStorageWritable(false);
         }
       }
       setHydrated(true);
@@ -126,14 +159,12 @@ export default function AdministrationPage() {
   }, []);
 
   useEffect(() => {
-    if (hydrated) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(news));
-  }, [hydrated, news]);
+    if (hydrated && storageWritable) {
+      window.localStorage.setItem(ADMIN_NEWS_STORAGE_KEY, serializeAdminNews(news));
+    }
+  }, [hydrated, news, storageWritable]);
 
-  const totals = useMemo(() => ({
-    published: news.filter((item) => item.status === 'Publicado').length,
-    review: news.filter((item) => item.status === 'Em revisão').length,
-    draft: news.filter((item) => item.status === 'Rascunho').length,
-  }), [news]);
+  const totals = useMemo(() => countNewsByStatus(news), [news]);
 
   function signIn(event: FormSubmitEvent) {
     event.preventDefault();
@@ -158,7 +189,7 @@ export default function AdministrationPage() {
     setShowForm(true);
   }
 
-  function startEdit(item: NewsItem) {
+  function startEdit(item: News) {
     setEditingId(item.id);
     setForm({
       title: item.title,
@@ -166,8 +197,9 @@ export default function AdministrationPage() {
       content: item.content,
       category: item.category,
       status: item.status,
-      responsible: item.responsible,
-      publishDate: item.publishDate,
+      featured: item.featured,
+      responsible: item.author,
+      publishDate: toDateInput(item.publishedAt),
     });
     setErrors({});
     setFeedback('');
@@ -182,7 +214,7 @@ export default function AdministrationPage() {
     if (form.content.trim().length < 40) nextErrors.content = 'O conteúdo deve ter pelo menos 40 caracteres.';
     if (!form.category) nextErrors.category = 'Selecione uma categoria.';
     if (form.responsible.trim().length < 5) nextErrors.responsible = 'Identifique o responsável pelo conteúdo.';
-    if (form.status === 'Publicado' && !form.publishDate) nextErrors.publishDate = 'A data é obrigatória para publicar.';
+    if (form.status === 'published' && !form.publishDate) nextErrors.publishDate = 'A data é obrigatória para publicar.';
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -191,17 +223,56 @@ export default function AdministrationPage() {
     event.preventDefault();
     if (!validate()) return;
     const timestamp = nowLabel();
-    if (editingId) {
-      setNews((items) => items.map((item) => item.id === editingId ? { ...item, ...form, updatedAt: timestamp } : item));
-      setFeedback('Notícia atualizada e alteração registrada no histórico simulado.');
-    } else {
-      setNews((items) => [{ ...form, id: `noticia-${Date.now()}`, updatedAt: timestamp }, ...items]);
-      setFeedback('Notícia cadastrada e autoria registrada com sucesso.');
+
+    try {
+      const existing = editingId
+        ? news.find((item) => item.id === editingId)
+        : undefined;
+      const id = existing?.id ?? `noticia-${Date.now()}`;
+      const baseStatus = existing?.status ?? form.status;
+      let candidate: News = {
+        id,
+        slug: existing?.slug ?? createNewsSlug(form.title, id),
+        title: form.title.trim(),
+        summary: form.summary.trim(),
+        content: form.content.trim(),
+        category: form.category,
+        author: form.responsible.trim(),
+        image: existing?.image ?? null,
+        status: baseStatus,
+        featured: existing?.featured ?? false,
+        createdAt: existing?.createdAt ?? timestamp,
+        updatedAt: timestamp,
+        publishedAt: form.publishDate
+          ? toPublishedAt(form.publishDate)
+          : (existing?.publishedAt ?? null),
+      };
+
+      if (candidate.status !== form.status) {
+        candidate = transitionNewsStatus(candidate, form.status, timestamp);
+      }
+      candidate = setNewsFeatured(candidate, form.featured, timestamp);
+
+      const domainIssues = validateNews(candidate);
+      if (domainIssues.length > 0) {
+        setFeedback('Revise os campos obrigatórios antes de salvar a notícia.');
+        return;
+      }
+
+      if (existing) {
+        setNews((items) => items.map((item) => item.id === existing.id ? candidate : item));
+        setFeedback('Notícia atualizada e alteração registrada no histórico simulado.');
+      } else {
+        setNews((items) => [candidate, ...items]);
+        setFeedback('Notícia cadastrada e autoria registrada com sucesso.');
+      }
+      setShowForm(false);
+    } catch {
+      setFeedback('A mudança de estado solicitada não é permitida pelo fluxo editorial atual.');
     }
-    setShowForm(false);
   }
 
-  function deleteNews(item: NewsItem) {
+  function deleteNews(item: News) {
     if (!window.confirm(`Excluir a notícia “${item.title}”? Esta ação afeta somente os dados simulados deste navegador.`)) return;
     setNews((items) => items.filter((newsItem) => newsItem.id !== item.id));
     setFeedback('Notícia excluída dos dados simulados.');
@@ -264,13 +335,7 @@ export default function AdministrationPage() {
           <nav aria-label="Navegação administrativa" className="space-y-2">
             <span className="flex items-center gap-3 rounded-xl bg-teal-soft px-3 py-3 font-semibold text-teal"><LayoutDashboard className="h-5 w-5" /> Visão geral</span>
             <span className="flex items-center gap-3 rounded-xl border-l-4 border-coral bg-coral-soft px-3 py-3 font-semibold"><Newspaper className="h-5 w-5" /> Notícias</span>
-            <span className="flex items-center gap-3 px-3 py-3 text-muted-foreground"><Megaphone className="h-5 w-5" /> Alertas <small className="ml-auto">Etapa 2</small></span>
-            <span className="flex items-center gap-3 px-3 py-3 text-muted-foreground"><Link2 className="h-5 w-5" /> Links úteis <small className="ml-auto">Etapa 2</small></span>
           </nav>
-          <div className="mt-10 rounded-2xl border border-border bg-muted p-4 text-xs leading-5 text-muted-foreground">
-            <strong className="block text-navy">Escopo atual: 50%</strong>
-            RF12 e base de RF18/RN09. Alertas, destaques e links úteis entram na próxima etapa.
-          </div>
         </aside>
 
         <main className="min-w-0 px-5 py-8 md:px-8 lg:px-10">
@@ -285,8 +350,8 @@ export default function AdministrationPage() {
 
           <section className="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Resumo das notícias">
             <div className="rounded-2xl border border-border bg-white p-5 shadow-soft"><CheckCircle2 className="h-5 w-5 text-teal" /><p className="mt-5 text-3xl font-semibold">{totals.published}</p><p className="mt-1 text-sm text-muted-foreground">Publicadas</p></div>
-            <div className="rounded-2xl border border-border bg-white p-5 shadow-soft"><Clock3 className="h-5 w-5 text-amber" /><p className="mt-5 text-3xl font-semibold">{totals.review}</p><p className="mt-1 text-sm text-muted-foreground">Em revisão</p></div>
             <div className="rounded-2xl border border-border bg-white p-5 shadow-soft"><FilePenLine className="h-5 w-5 text-sky" /><p className="mt-5 text-3xl font-semibold">{totals.draft}</p><p className="mt-1 text-sm text-muted-foreground">Rascunhos</p></div>
+            <div className="rounded-2xl border border-border bg-white p-5 shadow-soft"><Archive className="h-5 w-5 text-amber" /><p className="mt-5 text-3xl font-semibold">{totals.archived}</p><p className="mt-1 text-sm text-muted-foreground">Arquivadas</p></div>
           </section>
 
           {showForm && (
@@ -312,11 +377,44 @@ export default function AdministrationPage() {
                   <input value={form.responsible} onChange={(e) => setForm({ ...form, responsible: e.target.value })} placeholder="Nome — setor" className="admin-input" aria-invalid={Boolean(errors.responsible)} />
                 </Field>
                 <Field label="Etapa de publicação">
-                  <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as PublicationStatus })} className="admin-input"><option>Rascunho</option><option>Em revisão</option><option>Publicado</option></select>
+                  <select
+                    value={form.status}
+                    onChange={(e) => {
+                      const status = e.target.value as NewsStatus;
+                      setForm({
+                        ...form,
+                        status,
+                        featured: status === 'published' && form.featured,
+                      });
+                    }}
+                    className="admin-input"
+                  >
+                    <option value="draft">Rascunho</option>
+                    <option value="published">Publicada</option>
+                    <option value="archived">Arquivada</option>
+                  </select>
                 </Field>
                 <Field label="Data de publicação" error={errors.publishDate}>
                   <input type="date" value={form.publishDate} onChange={(e) => setForm({ ...form, publishDate: e.target.value })} className="admin-input" aria-invalid={Boolean(errors.publishDate)} />
                 </Field>
+                <div className="flex items-start gap-3 border border-border bg-muted p-4 md:col-span-2">
+                  <input
+                    id="featured-news"
+                    type="checkbox"
+                    checked={form.featured}
+                    disabled={form.status !== 'published'}
+                    onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+                    className="mt-1 h-4 w-4 accent-teal disabled:cursor-not-allowed"
+                  />
+                  <span>
+                    <label htmlFor="featured-news" className="flex items-center gap-2 text-sm font-semibold">
+                      <Star className="h-4 w-4 text-amber" /> Destacar esta notícia
+                    </label>
+                    <span className="mt-1 block text-xs font-normal leading-5 text-muted-foreground">
+                      Disponível somente para notícias publicadas. A marcação permanece apenas neste painel demonstrativo.
+                    </span>
+                  </span>
+                </div>
                 <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-5 md:col-span-2">
                   <button type="button" onClick={() => setShowForm(false)} className="border border-input px-5 py-2.5 font-semibold hover:bg-slate-50">Cancelar</button>
                   <button type="submit" className="inline-flex items-center gap-2 rounded-full bg-coral px-5 py-2.5 font-semibold text-white"><Save className="h-4 w-4" /> Salvar conteúdo</button>
@@ -333,10 +431,10 @@ export default function AdministrationPage() {
               {news.map((item) => (
                 <article key={item.id} className="grid gap-4 px-5 py-5 md:grid-cols-[1fr_auto] md:items-center md:px-7">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusClasses(item.status)}`}>{item.status}</span><span className="text-xs text-muted-foreground">{item.category}</span></div>
+                    <div className="flex flex-wrap items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusClasses(item.status)}`}>{NEWS_STATUS_LABELS[item.status]}</span>{item.featured && <span className="inline-flex items-center gap-1 rounded-full bg-amber-soft px-2.5 py-1 text-xs font-semibold"><Star className="h-3.5 w-3.5" /> Destaque</span>}<span className="text-xs text-muted-foreground">{item.category}</span></div>
                     <h3 className="mt-3 text-lg font-semibold">{item.title}</h3>
                     <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">{item.summary}</p>
-                    <p className="mt-3 text-xs text-muted-foreground"><strong className="text-navy">Responsável:</strong> {item.responsible} · Atualizado em {item.updatedAt}</p>
+                    <p className="mt-3 text-xs text-muted-foreground"><strong className="text-navy">Responsável:</strong> {item.author} · Atualizado em {formatDateTime(item.updatedAt)}</p>
                   </div>
                   <div className="flex gap-2">
                     <button onClick={() => startEdit(item)} className="inline-flex items-center gap-2 border border-input px-3 py-2 text-sm font-semibold hover:bg-ice"><FilePenLine className="h-4 w-4" /> Editar</button>

@@ -1,4 +1,4 @@
-export type PortalAreaIcon = 'map' | 'exam' | 'health' | 'document' | 'news' | 'links';
+export type PortalAreaIcon = 'map' | 'exam' | 'health' | 'document' | 'medicine' | 'news' | 'links';
 
 export interface PortalTopic {
   title: string;
@@ -25,7 +25,7 @@ export const portalAreas: PortalArea[] = [
     icon: 'map',
     topics: [
       { title: 'Localizar a ESF pelo endereço', description: 'Informe um endereço para identificar a equipe de Saúde da Família de referência.', href: '/unidades-de-saude/esf' },
-      { title: 'Locais de exames', description: 'Consulte em um só lugar as unidades, orientações e informações para realização de exames.' },
+      { title: 'Informações sobre Unidades', description: 'Consulte as unidades de saúde do município e suas informações de atendimento.', href: '/unidades-de-saude/informacoes' },
     ],
   },
   {
@@ -50,6 +50,16 @@ export const portalAreas: PortalArea[] = [
       { title: 'Documentos', description: 'Publicações institucionais organizadas por categoria.' },
       { title: 'Guias e manuais', description: 'Materiais de orientação para consulta e download.' },
       { title: 'Formulários', description: 'Modelos e formulários disponibilizados pela instituição.' },
+    ],
+  },
+  {
+    slug: 'medicamentos',
+    title: 'Medicamentos',
+    description: 'Consulte informações sobre acesso a medicamentos no município.',
+    introduction: 'Os dados oficiais sobre medicamentos e locais de dispensação ainda não foram cadastrados.',
+    icon: 'medicine',
+    topics: [
+      { title: 'Informações ainda não cadastradas', description: 'Os dados serão disponibilizados após validação da instituição responsável.' },
     ],
   },
   {
