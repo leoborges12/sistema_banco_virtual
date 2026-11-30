@@ -15,8 +15,14 @@ export default defineConfig({
     // O primeiro acesso a cada rota no `next dev` compila a página.
     pageLoadTimeout: 120000,
     defaultCommandTimeout: 10000,
-    setupNodeEvents() {
-      // implement node event listeners here
+    setupNodeEvents(on) {
+      // Imprime no terminal as violações de acessibilidade encontradas pelo axe.
+      on('task', {
+        a11yLog(rows: Record<string, string | number>[]) {
+          console.table(rows);
+          return null;
+        },
+      });
     },
   },
 });

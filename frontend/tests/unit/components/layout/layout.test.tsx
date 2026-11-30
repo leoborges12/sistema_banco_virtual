@@ -17,7 +17,10 @@ const expectedNavigation = [
 describe('PortalHeader', () => {
   it('leva o logotipo para a página inicial com nome acessível', () => {
     render(<PortalHeader />);
-    expect(screen.getByRole('link', { name: 'Portal de Saúde — página inicial' })).toHaveAttribute('href', '/');
+    // O nome acessível contém o texto visível (WCAG 2.5.3) e informa o destino.
+    const logo = screen.getByRole('link', { name: /Portal de Saúde.*Informação e acesso.*\(página inicial\)/ });
+    expect(logo).toHaveAttribute('href', '/');
+    expect(logo).not.toHaveAttribute('aria-label');
   });
 
   it.each(['Navegação principal', 'Navegação móvel'])('%s tem todos os links do portal', (navName) => {

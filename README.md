@@ -102,7 +102,7 @@ A suíte tem duas camadas, no mesmo formato do sistema do painel de chamados:
 | Camada | Ferramenta | Onde fica | O que cobre |
 |---|---|---|---|
 | Unitários e componentes | Vitest + Testing Library | `frontend/tests/unit/` | dados das áreas (`data/`), `cn`, carrossel de notícias, cabeçalho, rodapé, página de serviço de mapa, todas as páginas do `app/` e os redirecionamentos de rotas antigas |
-| End-to-end | Cypress | `frontend/tests/e2e/` | página inicial, menu (computador e celular), áreas, links externos, 404, rotas antigas, notícias e carrossel, rolagem horizontal no celular e o fluxo principal (localizar a ESF) |
+| End-to-end | Cypress | `frontend/tests/e2e/` | página inicial, menu (computador e celular), áreas, links externos, 404, rotas antigas, notícias e carrossel, rolagem horizontal no celular, acessibilidade automática (axe, WCAG AA) e o fluxo principal (localizar a ESF) |
 
 ```bash
 cd frontend

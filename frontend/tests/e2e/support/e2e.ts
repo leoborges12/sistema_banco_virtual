@@ -1,5 +1,6 @@
 // Carregado automaticamente antes de cada arquivo de teste E2E.
 import './commands';
+import 'cypress-axe';
 
 beforeEach(() => {
   // O mapa do Google Maps é externo ao portal; bloqueá-lo deixa os testes

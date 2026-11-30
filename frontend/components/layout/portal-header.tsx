@@ -14,12 +14,14 @@ export function PortalHeader() {
   return (
     <header className="bg-navy text-white">
       <div className="mx-auto flex min-h-16 max-w-7xl items-center gap-5 px-5 md:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-3 font-semibold" aria-label="Portal de Saúde — página inicial">
+        <Link href="/" className="flex shrink-0 items-center gap-3 font-semibold">
           <span className="grid h-11 w-11 place-items-center bg-turquoise text-navy"><Plus className="h-7 w-7" strokeWidth={3} aria-hidden="true" /></span>
           <span className="flex flex-col">
             <span className="text-base leading-tight sm:text-lg">Portal de Saúde</span>
             <span className="mt-1 text-[0.65rem] font-medium uppercase tracking-[0.1em] text-white/75">Informação e acesso</span>
           </span>
+          {/* O nome acessível precisa conter o texto visível (WCAG 2.5.3); só o destino é acrescentado. */}
+          <span className="sr-only">(página inicial)</span>
         </Link>
         <nav aria-label="Navegação principal" className="ml-auto hidden min-h-16 items-center gap-4 lg:flex xl:gap-6">
           {navigation.map((item) => <Link key={item.href} href={item.href} className="whitespace-nowrap py-5 text-xs font-semibold text-white/90 transition-colors hover:text-turquoise xl:text-sm">{item.label}</Link>)}

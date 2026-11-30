@@ -23,7 +23,7 @@ describe('Navegação', () => {
 
     it('logotipo volta para a página inicial', () => {
       cy.visit('/links-uteis');
-      cy.get('a[aria-label="Portal de Saúde — página inicial"]').click();
+      cy.get('header').contains('a', '(página inicial)').click();
       cy.location('pathname').should('eq', '/');
     });
 
