@@ -20,9 +20,9 @@ export default function HealthUnitInformationPage() {
 
         <section className="mx-auto max-w-7xl px-5 py-16 lg:px-8" aria-labelledby="health-units-title">
           <p className="eyebrow text-teal">Unidades de Saúde</p>
-          <h2 id="health-units-title" className="mt-3 text-3xl font-bold">Unidades cadastradas</h2>
+          <h2 id="health-units-title" className="mt-3 text-3xl font-bold">Unidades da rede</h2>
           <p className="mt-4 max-w-3xl leading-7 text-muted-foreground">
-            Selecione uma unidade para consultar suas informações quando os dados oficiais estiverem disponíveis.
+            Selecione uma unidade para consultar as informações iniciais apresentadas no documento de referência do projeto.
           </p>
 
           {healthUnits.length > 0 ? (
@@ -39,7 +39,7 @@ export default function HealthUnitInformationPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-lg font-bold">{unit.name}</span>
                     <span className="mt-1 block text-sm text-muted-foreground">
-                      {unit.detailsAvailable ? 'Página modelo disponível' : 'Informações em preparação'}
+                      {unit.detailsAvailable ? 'Dados de referência disponíveis' : 'Informações em preparação'}
                     </span>
                   </span>
                   <ArrowRight className="h-5 w-5 shrink-0 text-teal transition-transform group-hover:translate-x-1" />
