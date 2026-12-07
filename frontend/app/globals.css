@@ -41,6 +41,9 @@
   --color-sky: var(--sky);
   --color-sky-soft: var(--sky-soft);
   --color-surface: var(--surface);
+  --color-campaign-setembro: var(--campaign-setembro);
+  --color-campaign-outubro: var(--campaign-outubro);
+  --color-campaign-novembro: var(--campaign-novembro);
   --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Sora', ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
@@ -86,9 +89,30 @@
   --input: #d5dee5;
   --ring: #13a89e;
   --gradient-ink: linear-gradient(135deg, #0b2545 0%, #13315c 60%, #14566c 100%);
+  --campaign-setembro: #ffb547;
+  --campaign-outubro: #d94f86;
+  --campaign-novembro: #3d7fd6;
   --shadow-soft: 0 1px 2px rgb(11 37 69 / 6%), 0 8px 24px -12px rgb(11 37 69 / 18%);
   --shadow-lift: 0 24px 48px -20px rgb(11 37 69 / 35%);
   --shadow-coral: 0 10px 24px -10px rgb(255 107 91 / 60%);
+}
+
+[data-campaign='setembro'] {
+  --ink: #9a7400;
+  --ink-2: #c99a12;
+  --gradient-ink: linear-gradient(135deg, #9a7400 0%, #c99a12 100%);
+}
+
+[data-campaign='outubro'] {
+  --ink: #5a1f3a;
+  --ink-2: #80294f;
+  --gradient-ink: linear-gradient(135deg, #5a1f3a 0%, #80294f 100%);
+}
+
+[data-campaign='novembro'] {
+  --ink: #17396e;
+  --ink-2: #245aa3;
+  --gradient-ink: linear-gradient(135deg, #17396e 0%, #245aa3 100%);
 }
 
 @layer base {
