@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Clock, FileText, HeartPulse, Link2, MapPin, Megaphone, Newspaper, Pill, Ribbon, Stethoscope, Syringe } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronDown, Clock, FileText, HeartPulse, Link2, MapPin, Megaphone, Pill, Ribbon, Stethoscope, Syringe } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -10,7 +10,6 @@ import { PortalSearch } from '@/components/sections/portal-search';
 import { healthAreas } from '@/data/health-areas';
 import { publicNews } from '@/data/public-news';
 
-const areaIcons = { map: MapPin, exam: Stethoscope, health: Stethoscope, document: FileText, medicine: Pill, news: Newspaper, links: Link2 };
 const tones = [
   { bar: 'bg-teal', soft: 'bg-teal-soft', text: 'text-teal' },
   { bar: 'bg-coral', soft: 'bg-coral-soft', text: 'text-coral' },

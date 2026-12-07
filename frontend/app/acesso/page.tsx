@@ -3,7 +3,7 @@
 import { ArrowLeft, BellRing, CalendarCheck, Eye, EyeOff, FileLock2, LogIn } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { PortalLogo } from '@/components/layout/portal-logo';
 
 const benefits = [
@@ -12,10 +12,12 @@ const benefits = [
   { icon: BellRing, title: 'Avisos de campanhas', text: 'Saiba primeiro sobre vacinações.', tone: 'bg-amber text-ink' },
 ];
 
+type FormSubmitEvent = Parameters<NonNullable<ComponentProps<'form'>['onSubmit']>>[0];
+
 export default function AccessPage() {
   const [showPassword, setShowPassword] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormSubmitEvent) {
     event.preventDefault();
   }
 
